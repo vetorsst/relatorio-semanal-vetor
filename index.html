@@ -180,6 +180,8 @@ html[data-snapshot] #btnRefresh{display:none}
 .proj.pos{border-color:#bfe6d3;background:#f7fcf9}
 .proj.pos .driver{background:#eef8f3;border-color:#d3eee1}
 .proj.pos .projrow:not(.total) .pk{padding-left:14px;font-weight:500}
+.proj.med{border-color:#f1dca0;background:#fffcf3}
+.proj.med .projrow:not(.total) .pk{padding-left:14px;font-weight:500}
 .val.live{border-bottom:1.5px dashed var(--amber);cursor:text;padding:0 2px}
 .val.live:focus{background:#fffdf3;box-shadow:0 0 0 2px var(--yellow)}
 @media print{.val.live{border-bottom:none}}
@@ -442,6 +444,18 @@ body:not(.editing) .addsection{display:none}
         </div>
         <button class="recbtn ctrl" onclick="recalc()">&#8635; Atualizar projeção</button>
       </div>
+    </div>
+
+    <!-- CENÁRIO INTERMEDIÁRIO -->
+    <div class="section" data-sec="intermediario">
+      <div class="secctrl ctrl">
+        <button class="sbtn" onclick="moveSec(this,-1)" title="Subir">&#8593;</button>
+        <button class="sbtn" onclick="moveSec(this,1)" title="Descer">&#8595;</button>
+        <button class="sbtn x" onclick="delSec(this)" title="Remover seção">&#10005;</button>
+      </div>
+      <div class="eyebrow" contenteditable="true">Cenário intermediário</div>
+      <h2 contenteditable="true">Resultado pela média entre os cenários</h2>
+      <div class="proj med" id="medBox"></div>
     </div>
 
     <!-- CENÁRIO POSITIVO -->
@@ -826,7 +840,8 @@ function showApp() {
   restoreData();
   ensureMCLayout();     /* migra MC redesenhado -> original, se necessário */
   ensurePosSection();   /* cria o "Cenário positivo" no lugar do Monte Carlo (que vai para o fim) */
-  migrateWording();     /* corrige textos "semana" -> "mês" em dados salvos */
+  ensureMedSection();   /* cria o "Cenário intermediário" entre a Projeção e o Cenário positivo */
+  migrateWording();    /* corrige textos "semana" -> "mês" em dados salvos */
   ensureSicrediLine();  /* adiciona a linha "Sicredi Invest" se ainda não existir */
   ensureVendasLine();   /* adiciona a linha "Vendas à vista no mês" se ainda não existir */
   removeSaldoInicialLine(); /* retira a linha "Saldo inicial do mês" de dados salvos */
@@ -859,6 +874,8 @@ function fmtBR(n, dec) {
 var INAD = 0.15;          /* inadimplência fixa aplicada sobre a receita projetada */
 var PROJ_FATOR = 0.30;    /* fator conservador: projeta 70% a menos de receita pelo ritmo atual */
 var INAD_POS = 0.05;      /* cenário positivo: inadimplência de 5% sobre o A receber */
+var INAD_MED = 0.10;      /* cenário intermediário: inadimplência de 10% sobre o A receber */
+var FATOR_MED = 0.65;     /* cenário intermediário: 65% do ritmo atual de vendas (ponto médio entre 30% e 100%) */
 
 /* localiza uma linha pelo data-role (com fallback por nome do rótulo) */
 function findLine(card, role, keywords) {
@@ -959,6 +976,47 @@ function ensurePosLayout() {
       '<div class="projrow total"><span class="pk">Despesas a pagar</span><span class="pv" id="posPagar">—</span></div>' +
     '</div>' +
     '<div class="result"><div class="rl"><span>Resultado no fim do mês</span><small>receitas − despesas a pagar</small></div><div class="rv" id="posResultado">—</div></div>';
+}
+
+/* garante a seção "Cenário intermediário" (dados salvos antigos): entra antes do Cenário positivo */
+function ensureMedSection() {
+  if (document.getElementById('medBox')) return;
+  var secs = document.getElementById('sections');
+  if (!secs) return;
+  var sec = document.createElement('div');
+  sec.className = 'section';
+  sec.setAttribute('data-sec', 'intermediario');
+  sec.innerHTML =
+    '<div class="secctrl ctrl">' +
+    '<button class="sbtn" onclick="moveSec(this,-1)" title="Subir">&#8593;</button>' +
+    '<button class="sbtn" onclick="moveSec(this,1)" title="Descer">&#8595;</button>' +
+    '<button class="sbtn x" onclick="delSec(this)" title="Remover seção">&#10005;</button></div>' +
+    '<div class="eyebrow" contenteditable="true">Cenário intermediário</div>' +
+    '<h2 contenteditable="true">Resultado pela média entre os cenários</h2>' +
+    '<div class="proj med" id="medBox"></div>';
+  var posBox = document.getElementById('posBox');
+  var posSec = posBox ? posBox.closest('.section') : null;
+  var projBox = secs.querySelector('.proj:not(.pos)');
+  var projSec = projBox ? projBox.closest('.section') : null;
+  if (posSec) secs.insertBefore(sec, posSec);
+  else if (projSec) secs.insertBefore(sec, projSec.nextSibling);
+  else secs.insertBefore(sec, secs.querySelector('.addsection'));
+}
+
+/* monta o conteúdo da seção "Cenário intermediário" */
+function ensureMedLayout() {
+  var box = document.getElementById('medBox');
+  if (!box || box.getAttribute('data-layout') === 'med1') return;
+  box.setAttribute('data-layout', 'med1');
+  box.innerHTML =
+    '<div class="projgrid">' +
+      '<div class="projrow total"><span class="pk">Receitas</span><span class="pv" id="medReceitas">—</span></div>' +
+      '<div class="projrow"><span class="pk">Saldo em conta</span><span class="pv" id="medSaldo">—</span></div>' +
+      '<div class="projrow"><span class="pk">A receber <small>−10% inadimplência</small></span><span class="pv" id="medReceber">—</span></div>' +
+      '<div class="projrow"><span class="pk">Vendas novas <small id="medVendasSub">—</small></span><span class="pv" id="medVendas">—</span></div>' +
+      '<div class="projrow total"><span class="pk">Despesas a pagar</span><span class="pv" id="medPagar">—</span></div>' +
+    '</div>' +
+    '<div class="result"><div class="rl"><span>Resultado no fim do mês</span><small>receitas − despesas a pagar</small></div><div class="rv" id="medResultado">—</div></div>';
 }
 
 /* migração do Monte Carlo: devolve o layout original (3 fontes) se veio o redesenhado do localStorage */
@@ -1136,6 +1194,23 @@ function recalc() {
     setCasc('cascPagar',   -aPagar);
     setRV('resultMes', resultMes);
 
+    var diasRestTxt = restantes + (restantes === 1 ? ' dia restante' : ' dias restantes');
+
+    /* Cenário intermediário: A receber −10% + vendas novas a 65% do ritmo atual até o fim do mês */
+    var receberMed  = receber * (1 - INAD_MED);
+    var vendasMed   = ritmoVendas * FATOR_MED * restantes;
+    var receitasMed = saldo + receberMed + vendasMed;
+    var resultMed   = receitasMed - aPagar;
+    ensureMedLayout();
+    setCasc('medReceitas', receitasMed);
+    setCasc('medSaldo',    saldo);
+    setCasc('medReceber',  receberMed);
+    setCasc('medVendas',   vendasMed);
+    setCasc('medPagar',    -aPagar);
+    setRV('medResultado', resultMed);
+    var medVendasSub = document.getElementById('medVendasSub');
+    if (medVendasSub) medVendasSub.textContent = 'R$ ' + fmtBR(ritmoVendas) + '/dia × 65% × ' + diasRestTxt;
+
     /* Cenário positivo: A receber −5% + vendas novas no ritmo atual (sem corte) até o fim do mês */
     var receberPos = receber * (1 - INAD_POS);
     var vendasPos  = ritmoVendas * restantes;
@@ -1148,7 +1223,8 @@ function recalc() {
     setCasc('posPagar',    -aPagar);
     setRV('posResultado', receitasPos - aPagar);
     var posVendasSub = document.getElementById('posVendasSub');
-    if (posVendasSub) posVendasSub.textContent = 'R$ ' + fmtBR(ritmoVendas) + '/dia × ' + restantes + (restantes === 1 ? ' dia restante' : ' dias restantes');
+    if (posVendasSub) posVendasSub.textContent = 'R$ ' + fmtBR(ritmoVendas) + '/dia × ' + diasRestTxt;
+    var resultPos = receitasPos - aPagar;
 
     var projNote = document.getElementById('projNote');
     if (projNote) projNote.textContent =
@@ -1185,7 +1261,8 @@ function recalc() {
         : (deficit > 0 ? 'a posição de hoje tem déficit de R$ ' + fmtBR(deficit) : 'a posição de hoje está equilibrada');
       obsP.textContent =
         diasTxt + ' em ' + monthName + '. Ritmo diário de vendas à vista R$ ' + fmtBR(ritmoVendas) + '. ' +
-        'Resultado projetado (A receber −15% + ritmo × 0,30 × dias restantes + Saldo − A pagar): ' + sig(resultMes) + '. ' +
+        'Resultado no fim do mês por cenário: pessimista ' + sig(resultMes) +
+        ' · intermediário ' + sig(resultMed) + ' · otimista ' + sig(resultPos) + '. ' +
         'Posição de hoje: ' + posTxt + '.';
     }
 
@@ -1194,8 +1271,8 @@ function recalc() {
        Falta a cobrir = A pagar − Saldo em conta (P(cobrir) = chance de fechar o mês com caixa ≥ 0) */
     var mcFaltaVal = Math.max(Math.round(aPagar - saldo), 0);
     var mcVals = {
-      rdMin: receber * (1 - INAD), rdMode: receber * 0.90, rdMax: receber * (1 - INAD_POS),
-      vnMin: ritmoVendas * PROJ_FATOR * restantes, vnMode: ritmoVendas * 0.65 * restantes, vnMax: ritmoVendas * restantes,
+      rdMin: receber * (1 - INAD), rdMode: receberMed, rdMax: receberPos,
+      vnMin: vendasProj, vnMode: vendasMed, vnMax: vendasPos,
       mcFalta: mcFaltaVal
     };
     for (var mk in mcVals) setField(mk, String(Math.round(mcVals[mk])));
