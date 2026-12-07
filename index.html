@@ -162,17 +162,17 @@ html[data-snapshot] #btnRefresh{display:none}
 .result{display:flex;align-items:center;justify-content:space-between;gap:14px;
   margin-top:6px;padding-top:16px;border-top:1px dashed var(--line)}
 .projgrid{margin:2px 0 6px}
-.projrow{display:flex;justify-content:space-between;align-items:center;padding:9px 2px;
+.projrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 2px;
   border-bottom:1px solid var(--line);font-size:13.5px}
-.projrow .pk{color:var(--muted);font-weight:600}
+.projrow .pk{color:var(--muted);font-weight:600;flex:1;min-width:0}
 .projrow .pk small{display:block;font-weight:400;font-size:11px;color:#9aa8b0;margin-top:1px}
-.projrow .pv{font-weight:700;font-variant-numeric:tabular-nums;color:var(--navy)}
+.projrow .pv{font-weight:700;font-variant-numeric:tabular-nums;color:var(--navy);white-space:nowrap;flex:none}
 .projrow .pv.neg{color:var(--red)}
 .projrow .pv.pos{color:var(--navy)}
 .projnote{font-size:11.5px;color:var(--muted);margin-top:12px;font-style:italic}
-.result .rl{font-size:13px;font-weight:600;color:var(--muted)}
+.result .rl{font-size:13px;font-weight:600;color:var(--muted);flex:1;min-width:0}
 .result .rl small{display:block;font-size:11px;font-weight:400;color:#9aa8b0}
-.result .rv{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.result .rv{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 .result .rv.pos{color:var(--green)} .result .rv.neg{color:var(--red)}
 .recbtn{background:var(--navy);color:var(--yellow);border:none;border-radius:9px;
   padding:9px 16px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;margin-top:14px}
@@ -303,8 +303,24 @@ body:not(.editing) .addsection{display:none}
   .cols,.drivers{grid-template-columns:1fr}
   .barrow{grid-template-columns:90px 1fr 100px}
   .hero .hv{font-size:32px}
-  .toolbar{flex-wrap:wrap;height:auto;padding:8px 12px}
-  body.app{padding-top:104px}
+  /* barra superior: rola junto com a página no celular (fixa, ocupava 3 linhas e cobria o conteúdo) */
+  .toolbar{position:static;flex-wrap:wrap;height:auto;gap:6px;padding:10px 12px;margin:0 -10px 14px}
+  .toolbar .tt{flex:1 0 100%}
+  .tbtn{padding:7px 10px;font-size:12px}
+  body.app{padding:0 10px 30px}
+  .page{border-radius:12px}
+  .head{padding:22px 20px 20px}
+  .body{padding:20px 16px 26px}
+  .hero{padding:20px}
+  .deficit{padding:14px 16px}
+  .deficit .dv{font-size:21px}
+  .proj{padding:16px 14px}
+  .drivers{grid-template-columns:1fr 1fr;gap:10px}
+  .driver{padding:10px 12px}
+  .driver input{font-size:16px}
+  .projrow{font-size:13px}
+  .proj.pos .projrow:not(.total) .pk,.proj.med .projrow:not(.total) .pk{padding-left:8px}
+  .result .rv{font-size:21px}
   .hint{display:none}
   .login-box{padding:32px 24px}
 }

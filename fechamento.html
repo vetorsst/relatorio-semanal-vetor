@@ -151,8 +151,10 @@ html[data-snapshot] .navbtn{display:none}
 .foot{text-align:center;font-size:11px;color:var(--muted);padding:18px}
 
 @media(max-width:660px){
-  .toolbar{flex-wrap:wrap;height:auto;padding:8px 12px}
-  body.app{padding-top:104px}
+  /* barra superior: rola junto com a página no celular (fixa, ocupava várias linhas e cobria o conteúdo) */
+  .toolbar{position:static;flex-wrap:wrap;height:auto;gap:6px;padding:10px 12px;margin:0 -10px 14px}
+  .toolbar .tt{flex:1 0 100%}
+  body.app{padding:0 10px 30px}
   .cards{grid-template-columns:1fr 1fr}
   .stat,.stat:nth-child(4),.stat:nth-child(5){grid-column:span 1}
   .brow{grid-template-columns:100px 1fr 120px}
