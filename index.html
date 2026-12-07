@@ -447,7 +447,7 @@ body:not(.editing) .addsection{display:none}
           <div class="driver"><label>Dias úteis do mês</label><input id="pTotal" readonly></div>
           <div class="driver"><label>Dias úteis decorridos</label><input id="pDecorr" readonly></div>
           <div class="driver"><label>Dias úteis restantes</label><input id="pDias" readonly></div>
-          <div class="driver"><label>Ritmo diário (−70% conservador)</label><input id="pRitmo" readonly></div>
+          <div class="driver"><label>Ritmo diário (−50% conservador)</label><input id="pRitmo" readonly></div>
           <div class="driver"><label>Déficit a cobrir</label><input id="pDef" readonly></div>
         </div>
         <div class="bars">
@@ -542,10 +542,10 @@ body:not(.editing) .addsection{display:none}
           <!-- Vendas Novas (automático: ritmo diário × dias úteis restantes) -->
           <div class="mc-var-card">
             <h4>Vendas Novas</h4>
-            <p class="mc-src">vendas à vista ÷ dias decorridos × dias restantes · de 30% a 100% do ritmo</p>
-            <div class="mc-field"><label data-tip="Ritmo × 0,30 × dias restantes (cenário conservador, −70%)">Mínimo</label><input type="number" id="vnMin" value="20000" readonly></div>
-            <div class="mc-field" id="vnModeWrap"><label data-tip="Ritmo × 0,65 × dias restantes (ponto médio)">Moda</label><input type="number" id="vnMode" value="21000" readonly></div>
-            <div class="mc-field"><label data-tip="Ritmo × 1,00 × dias restantes (cenário positivo)">Máximo</label><input type="number" id="vnMax" value="24000" readonly></div>
+            <p class="mc-src">vendas à vista ÷ dias decorridos × dias restantes · de 50% a 100% do ritmo</p>
+            <div class="mc-field"><label data-tip="Ritmo × 0,50 × dias restantes (cenário pessimista, −50%)">Mínimo</label><input type="number" id="vnMin" value="20000" readonly></div>
+            <div class="mc-field" id="vnModeWrap"><label data-tip="Ritmo × 0,75 × dias restantes (cenário intermediário)">Moda</label><input type="number" id="vnMode" value="21000" readonly></div>
+            <div class="mc-field"><label data-tip="Ritmo × 1,00 × dias restantes (cenário otimista)">Máximo</label><input type="number" id="vnMax" value="24000" readonly></div>
           </div>
         </div>
 
@@ -888,10 +888,10 @@ function fmtBR(n, dec) {
 
 /* ===== POSIÇÃO E PROJEÇÃO ===== */
 var INAD = 0.15;          /* inadimplência fixa aplicada sobre a receita projetada */
-var PROJ_FATOR = 0.30;    /* fator conservador: projeta 70% a menos de receita pelo ritmo atual */
+var PROJ_FATOR = 0.50;    /* cenário pessimista: 50% do ritmo atual de vendas */
 var INAD_POS = 0.05;      /* cenário positivo: inadimplência de 5% sobre o A receber */
 var INAD_MED = 0.10;      /* cenário intermediário: inadimplência de 10% sobre o A receber */
-var FATOR_MED = 0.65;     /* cenário intermediário: 65% do ritmo atual de vendas (ponto médio entre 30% e 100%) */
+var FATOR_MED = 0.75;     /* cenário intermediário: 75% do ritmo atual de vendas (régua 50/75/100%) */
 
 /* localiza uma linha pelo data-role (com fallback por nome do rótulo) */
 function findLine(card, role, keywords) {
@@ -931,8 +931,8 @@ function setLineSub(ln, text) {
 /* reconstrói o layout da seção Projeção (migra automaticamente dados antigos do localStorage) */
 function ensureProjLayout() {
   var proj = document.querySelector('.proj');
-  if (!proj || proj.getAttribute('data-layout') === '15') return;
-  proj.setAttribute('data-layout', '15');
+  if (!proj || proj.getAttribute('data-layout') === '16') return;
+  proj.setAttribute('data-layout', '16');
   proj.innerHTML =
     '<div class="drivers">' +
       '<div class="driver"><label>Dias úteis do mês</label><input id="pTotal" readonly></div>' +
@@ -943,7 +943,7 @@ function ensureProjLayout() {
     '<div class="projgrid">' +
       '<div class="projrow"><span class="pk">Saldo em conta hoje <small>(informado)</small></span><span class="pv" id="cascSaldo">—</span></div>' +
       '<div class="projrow"><span class="pk">Recebíveis a entrar <small>(A receber −15%)</small></span><span class="pv" id="cascReceber">—</span></div>' +
-      '<div class="projrow"><span class="pk">Vendas novas projetadas <small>(ritmo −70% × dias restantes)</small></span><span class="pv" id="cascVendas">—</span></div>' +
+      '<div class="projrow"><span class="pk">Vendas novas projetadas <small>(ritmo −50% × dias restantes)</small></span><span class="pv" id="cascVendas">—</span></div>' +
       '<div class="projrow"><span class="pk">Contas a pagar</span><span class="pv" id="cascPagar">—</span></div>' +
     '</div>' +
     '<div class="result"><div class="rl"><span>Saldo de caixa projetado</span><small>no fechamento do mês · soma das linhas acima</small></div><div class="rv" id="resultMes">—</div></div>' +
@@ -1188,7 +1188,7 @@ function recalc() {
     if (!isFinite(ritmoVendas)) ritmoVendas = 0;
 
     /* Saldo de caixa projetado (cascata):
-       Saldo (informado) + Recebíveis (A receber −15%) + Vendas novas (ritmo −70% × restantes) − A pagar */
+       Saldo (informado) + Recebíveis (A receber −15%) + Vendas novas (ritmo −50% × restantes) − A pagar */
     var receberNet = receber * (1 - INAD);
     var vendasProj = ritmoVendas * PROJ_FATOR * restantes;
     var resultMes  = saldo + receberNet + vendasProj - aPagar;
@@ -1212,7 +1212,7 @@ function recalc() {
 
     var diasRestTxt = restantes + (restantes === 1 ? ' dia restante' : ' dias restantes');
 
-    /* Cenário intermediário: A receber −10% + vendas novas a 65% do ritmo atual até o fim do mês */
+    /* Cenário intermediário: A receber −10% + vendas novas a 75% do ritmo atual até o fim do mês */
     var receberMed  = receber * (1 - INAD_MED);
     var vendasMed   = ritmoVendas * FATOR_MED * restantes;
     var receitasMed = saldo + receberMed + vendasMed;
@@ -1225,7 +1225,7 @@ function recalc() {
     setCasc('medPagar',    -aPagar);
     setRV('medResultado', resultMed);
     var medVendasSub = document.getElementById('medVendasSub');
-    if (medVendasSub) medVendasSub.textContent = 'R$ ' + fmtBR(ritmoVendas) + '/dia × 65% × ' + diasRestTxt;
+    if (medVendasSub) medVendasSub.textContent = 'R$ ' + fmtBR(ritmoVendas) + '/dia × 75% × ' + diasRestTxt;
 
     /* Cenário positivo: A receber −5% + vendas novas no ritmo atual (sem corte) até o fim do mês */
     var receberPos = receber * (1 - INAD_POS);
@@ -1244,7 +1244,7 @@ function recalc() {
 
     var projNote = document.getElementById('projNote');
     if (projNote) projNote.textContent =
-      'Saldo de caixa projetado no fim do mês = Saldo em conta (informado) + A receber (−15% inadimplência) + ritmo diário (vendas à vista do mês ÷ dias decorridos) × 0,30 (−70%) × dias úteis restantes − A pagar. Atrasados fica fora da conta.';
+      'Saldo de caixa projetado no fim do mês = Saldo em conta (informado) + A receber (−15% inadimplência) + ritmo diário (vendas à vista do mês ÷ dias decorridos) × 0,50 (−50%) × dias úteis restantes − A pagar. Atrasados fica fora da conta.';
 
     /* destaque (hero) = saldo de caixa projetado */
     var heroVal = resultMes;
@@ -1253,7 +1253,7 @@ function recalc() {
     var hl = document.querySelector('.hero .hl');
     if (hl) { lockCalc(hl); hl.textContent = 'Saldo de caixa projetado — fim de ' + monthName; }
     var hs = document.querySelector('.hero .hs');
-    if (hs) { lockCalc(hs); hs.textContent = 'Saldo hoje + recebíveis (−15%) + vendas projetadas (ritmo −70% × dias restantes) − A pagar.'; }
+    if (hs) { lockCalc(hs); hs.textContent = 'Saldo hoje + recebíveis (−15%) + vendas projetadas (ritmo −50% × dias restantes) − A pagar.'; }
     var badge = document.querySelector('.hero .badge span');
     if (badge) { lockCalc(badge); badge.textContent = resultMes >= 0 ? 'Positiva' : 'Negativa'; }
 
@@ -1283,8 +1283,23 @@ function recalc() {
     }
 
     /* Monte Carlo alimentado pelos cards (planilha):
-       Recursividade = A receber × 0,85 / 0,90 / 0,95 · Vendas Novas = ritmo × 0,30 / 0,65 / 1,00 × restantes
+       Recursividade = A receber × 0,85 / 0,90 / 0,95 · Vendas Novas = ritmo × 0,50 / 0,75 / 1,00 × restantes
        Falta a cobrir = A pagar − Saldo em conta (P(cobrir) = chance de fechar o mês com caixa ≥ 0) */
+    /* rótulos das Vendas Novas (dados salvos antigos podem trazer a régua anterior) */
+    var vnMinEl = document.getElementById('vnMin');
+    var vnCard = vnMinEl ? vnMinEl.closest('.mc-var-card') : null;
+    if (vnCard) {
+      var vnSrc = vnCard.querySelector('.mc-src');
+      if (vnSrc) vnSrc.textContent = 'vendas à vista ÷ dias decorridos × dias restantes · de 50% a 100% do ritmo';
+      var vnTips = { vnMin: 'Ritmo × 0,50 × dias restantes (cenário pessimista, −50%)',
+                     vnMode: 'Ritmo × 0,75 × dias restantes (cenário intermediário)',
+                     vnMax: 'Ritmo × 1,00 × dias restantes (cenário otimista)' };
+      for (var tk in vnTips) {
+        var ti = document.getElementById(tk), tl = ti ? ti.parentElement.querySelector('label') : null;
+        if (tl) tl.setAttribute('data-tip', vnTips[tk]);
+      }
+    }
+
     var mcFaltaVal = Math.max(Math.round(aPagar - saldo), 0);
     var mcVals = {
       rdMin: receber * (1 - INAD), rdMode: receberMed, rdMax: receberPos,
